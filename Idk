@@ -1,0 +1,110 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local RS = game:GetService("ReplicatedStorage")
+
+-- KEY CHECK
+local ok = RS:WaitForChild("StarzCheckKey"):InvokeServer("S4M14")
+if not ok then return end
+
+-- GUI
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "StarzAdmin"
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,420,0,360)
+main.Position = UDim2.new(0.5,-210,0.5,-180)
+main.BackgroundColor3 = Color3.fromRGB(20,20,20)
+main.Active = true
+main.Draggable = true
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,40)
+title.Text = "Starz💫 on tt"
+title.TextScaled = true
+title.TextColor3 = Color3.new(1,1,1)
+title.BackgroundTransparency = 1
+
+local function btn(txt,y)
+	local b = Instance.new("TextButton", main)
+	b.Size = UDim2.new(1,-20,0,40)
+	b.Position = UDim2.new(0,10,0,y)
+	b.Text = txt
+	b.TextScaled = true
+	b.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	b.TextColor3 = Color3.new(1,1,1)
+	return b
+end
+
+local esp=false
+local aimbot=false
+local aimPart="Head"
+local fly=false
+local speed=16
+
+local espBtn = btn("ESP",50)
+local aimBtn = btn("Aimbot",95)
+local headBtn = btn("Aim: Head",140)
+local chestBtn = btn("Aim: Chest",185)
+local speedBtn = btn("Speed +",230)
+local flyBtn = btn("Fly (Misc)",275)
+
+espBtn.MouseButton1Click:Connect(function() esp=not esp end)
+aimBtn.MouseButton1Click:Connect(function() aimbot=not aimbot end)
+headBtn.MouseButton1Click:Connect(function() aimPart="Head" end)
+chestBtn.MouseButton1Click:Connect(function() aimPart="UpperTorso" end)
+speedBtn.MouseButton1Click:Connect(function()
+	speed=math.clamp(speed+5,16,100)
+	if player.Character then
+		player.Character.Humanoid.WalkSpeed=speed
+	end
+end)
+flyBtn.MouseButton1Click:Connect(function() fly=not fly end)
+
+-- ESP + AIM + FLY
+RunService.RenderStepped:Connect(function()
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p~=player and p.Character then
+			if esp then
+				if not p.Character:FindFirstChild("StarzESP") then
+					local h=Instance.new("Highlight")
+					h.Name="StarzESP"
+					h.FillColor=Color3.fromRGB(0,255,255)
+					h.Parent=p.Character
+				end
+			else
+				if p.Character:FindFirstChild("StarzESP") then
+					p.Character.StarzESP:Destroy()
+				end
+			end
+		end
+	end
+
+	if aimbot then
+		local closest,dist=nil,math.huge
+		for _,p in ipairs(Players:GetPlayers()) do
+			if p~=player and p.Character and p.Character:FindFirstChild(aimPart) then
+				local pos,vis=camera:WorldToViewportPoint(p.Character[aimPart].Position)
+				if vis then
+					local d=(Vector2.new(pos.X,pos.Y)-UIS:GetMouseLocation()).Magnitude
+					if d<dist then
+						dist=d
+						closest=p
+					end
+				end
+			end
+		end
+		if closest then
+			camera.CFrame=CFrame.new(camera.CFrame.Position,closest.Character[aimPart].Position)
+		end
+	end
+
+	if fly and player.Character then
+		local hrp=player.Character:FindFirstChild("HumanoidRootPart")
+		if hrp then
+			hrp.AssemblyLinearVelocity = camera.CFrame.LookVector * 60
+		end
+	end
+end)
